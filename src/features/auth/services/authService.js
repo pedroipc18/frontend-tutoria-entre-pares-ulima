@@ -54,7 +54,7 @@ export const authService = {
 
   async registerStudent(payload) {
     const data = await apiClient.post(
-      '/auth/register/student',
+      '/auth/register',
       {
         firstName: payload.firstName,
         lastName: payload.lastName,
@@ -78,7 +78,7 @@ export const authService = {
 
   async registerCoordinator(payload) {
     const data = await apiClient.post(
-      '/auth/register/coordinator',
+      '/auth/register-coordinator',
       {
         firstName: payload.firstName,
         lastName: payload.lastName,
@@ -106,7 +106,7 @@ export const authService = {
   },
 
   async updateAccount(_userId, updates) {
-    const data = await apiClient.patch('/auth/me', {
+    const data = await apiClient.put('/auth/me', {
       firstName: updates.firstName,
       lastName: updates.lastName,
       career: updates.career,
@@ -118,7 +118,7 @@ export const authService = {
   },
 
   async changePassword(_userId, currentPassword, newPassword) {
-    await apiClient.patch('/auth/change-password', {
+    await apiClient.put('/auth/change-password', {
       currentPassword,
       newPassword,
     });
