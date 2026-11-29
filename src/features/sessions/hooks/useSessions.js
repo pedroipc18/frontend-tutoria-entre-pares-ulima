@@ -41,6 +41,9 @@ export function useSessionRequest({ isOpen, tutor, selectedSlot, onSuccess }) {
         })
         .then((res) => {
           if (res.hasConflict) setOverlapMsg(res.message);
+        })
+        .catch((err) => {
+          setOverlapMsg(err.message || '');
         });
     }
   }, [isOpen, tutor, selectedSlot, user?.id]);
@@ -286,10 +289,12 @@ export function useSessionDetail(sessionId) {
     try {
       const data = await sessionsService.getSessionDetail(sessionId);
       setSession(data);
+    } catch (err) {
+      toast.error(err.message || 'No pudimos cargar el detalle de la sesión.');
     } finally {
       setLoading(false);
     }
-  }, [sessionId]);
+  }, [sessionId, toast]);
 
   useEffect(() => {
     load();

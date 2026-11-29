@@ -6,7 +6,6 @@ import {
   X,
   User as UserIcon,
   LogOut,
-  RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -14,8 +13,7 @@ import { Avatar } from './Avatar';
 import { Button } from '../ui/Button';
 
 export function Navbar() {
-  const { user, activeMode, isAuthenticated, isCoordinator, switchMode, logout, resetDemoData } =
-    useAuth();
+  const { user, activeMode, isAuthenticated, isCoordinator, switchMode, logout } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -48,13 +46,6 @@ export function Navbar() {
     setMobileOpen(false);
     await logout();
     toast.info('Sesión cerrada correctamente.');
-    navigate('/');
-  };
-
-  const handleResetDemo = async () => {
-    setMenuOpen(false);
-    await resetDemoData();
-    toast.success('Datos semilla restaurados correctamente.');
     navigate('/');
   };
 
@@ -302,15 +293,6 @@ export function Navbar() {
                       <UserIcon className="w-4 h-4 text-ink-muted" />
                       Mi cuenta
                     </Link>
-
-                    <button
-                      type="button"
-                      onClick={handleResetDemo}
-                      className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-bg text-left"
-                    >
-                      <RotateCcw className="w-4 h-4 text-ink-muted" />
-                      Restaurar datos demo
-                    </button>
 
                     <div className="border-t border-border my-1" />
 

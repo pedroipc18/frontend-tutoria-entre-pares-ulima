@@ -45,13 +45,16 @@ export function useCloseSession(sessionId) {
           });
         }
       })
+      .catch((err) => {
+        if (active) toast.error(err.message || 'No pudimos cargar la sesión.');
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [sessionId]);
+  }, [sessionId, toast]);
 
   const saveDraft = async () => {
     setSaving(true);
@@ -116,10 +119,12 @@ export function useSessionMaterials(sessionId) {
     try {
       const data = await sessionsService.getSessionDetail(sessionId);
       setSession(data);
+    } catch (err) {
+      toast.error(err.message || 'No pudimos cargar el material de la sesión.');
     } finally {
       setLoading(false);
     }
-  }, [sessionId]);
+  }, [sessionId, toast]);
 
   useEffect(() => {
     load();
@@ -175,6 +180,7 @@ export function useSessionMaterials(sessionId) {
 
 export function useTutorHoursSummary() {
   const { user } = useAuth();
+  const toast = useToast();
   const [dateFrom, setDateFrom] = useState('2026-05-01');
   const [dateTo, setDateTo] = useState('2026-09-30');
   const [summary, setSummary] = useState(null);
@@ -189,13 +195,16 @@ export function useTutorHoursSummary() {
       .then((res) => {
         if (active) setSummary(res);
       })
+      .catch((err) => {
+        if (active) toast.error(err.message || 'No pudimos cargar tu resumen de horas.');
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [user?.id, dateFrom, dateTo]);
+  }, [user?.id, dateFrom, dateTo, toast]);
 
   return { dateFrom, setDateFrom, dateTo, setDateTo, summary, loading };
 }

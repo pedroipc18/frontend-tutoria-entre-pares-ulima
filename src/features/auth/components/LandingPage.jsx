@@ -31,7 +31,7 @@ const FAQS = [
 export function LandingPage() {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
-  const { featured, loading } = useFeaturedTutors(4);
+  const { featured, quickCourses, loading } = useFeaturedTutors(4);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -74,20 +74,22 @@ export function LandingPage() {
               </Button>
             </form>
 
-            {/* Accesos rápidos de cursos */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
-              <span className="text-ink-muted">Cursos frecuentes:</span>
-              {['MA101', 'FI202', 'ES210', 'SI401', 'EC201'].map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => navigate(`/directorio?curso=${code}`)}
-                  className="px-2.5 py-1 rounded-full bg-white/90 border border-border text-primary font-semibold hover:border-primary hover:bg-white transition-colors"
-                >
-                  {code}
-                </button>
-              ))}
-            </div>
+            {/* Accesos rápidos de cursos (cargados dinámicamente desde el API) */}
+            {quickCourses.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
+                <span className="text-ink-muted">Cursos frecuentes:</span>
+                {quickCourses.map((course) => (
+                  <button
+                    key={course.code}
+                    type="button"
+                    onClick={() => navigate(`/directorio?curso=${course.code}`)}
+                    className="px-2.5 py-1 rounded-full bg-white/90 border border-border text-primary font-semibold hover:border-primary hover:bg-white transition-colors"
+                  >
+                    {course.code}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>

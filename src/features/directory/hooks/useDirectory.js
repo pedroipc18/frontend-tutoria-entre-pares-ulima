@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useToast } from '../../../context/ToastContext';
 import { directoryService } from '../services/directoryService';
 import {
   addDays,
@@ -12,15 +13,24 @@ import {
  * Custom Hooks (Patrón Facade) para HU-3: Directorio de tutores
  */
 export function useFeaturedTutors(limit = 4) {
+  const toast = useToast();
   const [featured, setFeatured] = useState([]);
+  const [quickCourses, setQuickCourses] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    directoryService
-      .getFeaturedTutors(limit)
-      .then((list) => {
-        if (active) setFeatured(list);
+    Promise.all([
+      directoryService.getFeaturedTutors(limit),
+      directoryService.getFilterMetadata(),
+    ])
+      .then(([list, meta]) => {
+        if (!active) return;
+        setFeatured(list || []);
+        setQuickCourses((meta?.courses || []).slice(0, 5));
+      })
+      .catch((err) => {
+        if (active) toast.error(err.message || 'No pudimos cargar los tutores destacados.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -28,12 +38,13 @@ export function useFeaturedTutors(limit = 4) {
     return () => {
       active = false;
     };
-  }, [limit]);
+  }, [limit, toast]);
 
-  return { featured, loading };
+  return { featured, quickCourses, loading };
 }
 
 export function useDirectory() {
+  const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [query, setQuery] = useState(searchParams.get('q') || '');
@@ -49,7 +60,10 @@ export function useDirectory() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    directoryService.getFilterMetadata().then((meta) => setCatalog(meta.courses));
+    directoryService
+      .getFilterMetadata()
+      .then((meta) => setCatalog(meta.courses || []))
+      .catch(() => {});
   }, []);
 
   const fetchTutors = useCallback(async () => {
@@ -66,10 +80,12 @@ export function useDirectory() {
         pageSize: 8,
       });
       setResult(data);
+    } catch (err) {
+      toast.error(err.message || 'No pudimos consultar el directorio de tutores.');
     } finally {
       setLoading(false);
     }
-  }, [query, courseCode, career, modality, day, sortBy, page]);
+  }, [query, courseCode, career, modality, day, sortBy, page, toast]);
 
   useEffect(() => {
     fetchTutors();
@@ -125,6 +141,7 @@ export function useDirectory() {
 }
 
 export function useTutorDetail(tutorUserId) {
+  const toast = useToast();
   const [bundle, setBundle] = useState(null);
   const [loading, setLoading] = useState(true);
   const [weekStart, setWeekStart] = useState(REFERENCE_WEEK_START);
@@ -135,12 +152,14 @@ export function useTutorDetail(tutorUserId) {
     if (!tutorUserId) return;
     setLoading(true);
     try {
-      const data = await directoryService.getTutorDetail(tutorUserId);
+      const data = await directoryService.getTutorDetail(tutorUserId, { weekStart });
       setBundle(data);
+    } catch (err) {
+      toast.error(err.message || 'No pudimos cargar el detalle del tutor.');
     } finally {
       setLoading(false);
     }
-  }, [tutorUserId]);
+  }, [tutorUserId, weekStart, toast]);
 
   useEffect(() => {
     load();

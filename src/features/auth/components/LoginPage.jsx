@@ -64,7 +64,7 @@ export function LoginPage() {
           <div className="mt-8 pt-5 border-t border-primary/15">
             <p className="text-[11px] font-bold uppercase tracking-wider text-primary flex items-center gap-1.5 mb-2.5">
               <KeyRound className="w-3.5 h-3.5" />
-              Accesos de prueba (Entrega 1)
+              Accesos de prueba
             </p>
             <div className="space-y-1.5">
               {DEMO_ACCOUNTS.map((acc) => (

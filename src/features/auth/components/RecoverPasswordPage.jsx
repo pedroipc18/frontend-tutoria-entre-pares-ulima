@@ -89,9 +89,9 @@ export function RecoverPasswordPage() {
             </div>
             <h2 className="text-xl font-bold text-ink">Revisa tu correo</h2>
             <p className="text-sm text-ink-muted leading-relaxed">
-              Enviamos el enlace de recuperación (simulado) a{' '}
-              <span className="font-semibold text-ink">{email}</span>. En esta entrega 100 %
-              frontend puedes continuar directamente al paso de nueva contraseña.
+              Generamos el enlace de recuperación (envío de correo simulado) para{' '}
+              <span className="font-semibold text-ink">{email}</span>. Puedes continuar directamente
+              al paso de nueva contraseña.
             </p>
             <div className="flex flex-col sm:flex-row gap-2.5 justify-center pt-2">
               <Button variant="secondary" onClick={() => setStep(1)}>

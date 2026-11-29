@@ -100,10 +100,12 @@ export function useMyReviews() {
     try {
       const list = await reviewsService.getStudentReviews(user.id, courseFilter);
       setReviews(list);
+    } catch (err) {
+      toast.error(err.message || 'No pudimos cargar tus calificaciones.');
     } finally {
       setLoading(false);
     }
-  }, [user?.id, courseFilter]);
+  }, [user?.id, courseFilter, toast]);
 
   useEffect(() => {
     load();
@@ -134,6 +136,7 @@ export function useMyReviews() {
 }
 
 export function useTutorRanking() {
+  const toast = useToast();
   const [courseCode, setCourseCode] = useState('MA101');
   const [career, setCareer] = useState('');
   const [items, setItems] = useState([]);
@@ -147,8 +150,11 @@ export function useTutorRanking() {
       .getTutorRanking({ courseCode, career, minReviews: 5 })
       .then((res) => {
         if (!active) return;
-        setItems(res.items);
-        setCourses(res.courses);
+        setItems(res.items || []);
+        setCourses(res.courses || []);
+      })
+      .catch((err) => {
+        if (active) toast.error(err.message || 'No pudimos cargar el ranking de tutores.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -156,7 +162,7 @@ export function useTutorRanking() {
     return () => {
       active = false;
     };
-  }, [courseCode, career]);
+  }, [courseCode, career, toast]);
 
   return {
     courseCode,

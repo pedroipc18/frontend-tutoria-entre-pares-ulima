@@ -26,10 +26,12 @@ export function useCoordinatorTutors() {
     try {
       const res = await supervisionService.getTutorsList({ search, courseCode, status });
       setData(res);
+    } catch (err) {
+      toast.error(err.message || 'No pudimos cargar el listado de tutores.');
     } finally {
       setLoading(false);
     }
-  }, [search, courseCode, status]);
+  }, [search, courseCode, status, toast]);
 
   useEffect(() => {
     load();
@@ -101,10 +103,12 @@ export function useCoordinatorTutorDetail(tutorUserId) {
     try {
       const res = await supervisionService.getTutorSupervisionDetail(tutorUserId);
       setDetail(res);
+    } catch (err) {
+      toast.error(err.message || 'No pudimos cargar el detalle del tutor.');
     } finally {
       setLoading(false);
     }
-  }, [tutorUserId]);
+  }, [tutorUserId, toast]);
 
   useEffect(() => {
     load();
@@ -169,10 +173,12 @@ export function useCoordinatorUsers() {
         pageSize: 8,
       });
       setData(res);
+    } catch (err) {
+      toast.error(err.message || 'No pudimos cargar el listado de usuarios.');
     } finally {
       setLoading(false);
     }
-  }, [search, role, status, page]);
+  }, [search, role, status, page, toast]);
 
   useEffect(() => {
     load();
@@ -221,6 +227,7 @@ export function useCoordinatorUsers() {
 }
 
 export function useCoordinatorDashboard() {
+  const toast = useToast();
   const [dateFrom, setDateFrom] = useState('2026-05-01');
   const [dateTo, setDateTo] = useState('2026-09-30');
   const [metrics, setMetrics] = useState(null);
@@ -234,13 +241,16 @@ export function useCoordinatorDashboard() {
       .then((res) => {
         if (active) setMetrics(res);
       })
+      .catch((err) => {
+        if (active) toast.error(err.message || 'No pudimos cargar las métricas del programa.');
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [dateFrom, dateTo]);
+  }, [dateFrom, dateTo, toast]);
 
   return { dateFrom, setDateFrom, dateTo, setDateTo, metrics, loading };
 }

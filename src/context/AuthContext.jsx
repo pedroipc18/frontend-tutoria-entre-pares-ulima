@@ -69,12 +69,6 @@ export function AuthProvider({ children }) {
     setUser((prev) => (prev ? { ...prev, ...updatedUser } : updatedUser));
   }, []);
 
-  const resetDemoData = useCallback(async () => {
-    await authService.resetDemoDatabase();
-    setUser(null);
-    setActiveMode('estudiante');
-  }, []);
-
   const value = {
     user,
     activeMode,
@@ -89,7 +83,6 @@ export function AuthProvider({ children }) {
     switchMode,
     updateCurrentUser,
     refreshSession,
-    resetDemoData,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

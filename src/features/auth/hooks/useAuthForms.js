@@ -189,6 +189,7 @@ export function useRecoverPassword() {
   const toast = useToast();
   const [step, setStep] = useState(1); // 1: correo, 2: enviado, 3: nueva contraseña
   const [email, setEmail] = useState('');
+  const [recoveryToken, setRecoveryToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -203,9 +204,10 @@ export function useRecoverPassword() {
     }
     setSubmitting(true);
     try {
-      await authService.requestPasswordRecovery(email);
+      const res = await authService.requestPasswordRecovery(email);
+      setRecoveryToken(res?.recoveryToken || '');
       setStep(2);
-      toast.info('Enlace de recuperación simulado enviado.');
+      toast.info('Enlace de recuperación generado.');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -226,7 +228,7 @@ export function useRecoverPassword() {
     }
     setSubmitting(true);
     try {
-      await authService.resetPasswordWithToken(email, newPassword);
+      await authService.resetPasswordWithToken(email, newPassword, recoveryToken);
       toast.success('Contraseña actualizada. Ya puedes iniciar sesión.');
       setStep(4);
     } catch (err) {
