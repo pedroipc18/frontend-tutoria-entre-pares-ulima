@@ -47,8 +47,8 @@ export function AvailabilityGrid({
     const isOccupied = occupiedSessions.some(
       (s) =>
         s.date === dayObj.iso &&
-        s.startHour === hour &&
-        ['programada', 'pendiente', 'horario_propuesto'].includes(s.status)
+        ['programada', 'pendiente', 'horario_propuesto'].includes(s.status) &&
+        (s.endHour ? hour >= s.startHour && hour < s.endHour : s.startHour === hour)
     );
     if (isOccupied) return { status: 'occupied', label: 'Ocupado' };
 

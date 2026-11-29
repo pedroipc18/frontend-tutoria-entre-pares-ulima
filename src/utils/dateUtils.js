@@ -63,7 +63,20 @@ export function formatLongDate(dateStr) {
 
 export function formatDateTime(isoStr) {
   if (!isoStr) return '—';
-  const parts = isoStr.split('T');
+  const raw = String(isoStr);
+  // Si trae zona horaria (ej. ISO UTC de Prisma terminando en 'Z'), convertir a hora local del navegador
+  if (raw.endsWith('Z') || /[+-]\d{2}:\d{2}$/.test(raw)) {
+    const d = new Date(raw);
+    if (!Number.isNaN(d.getTime())) {
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      return `${dd}/${mm}/${yyyy} · ${hh}:${min}`;
+    }
+  }
+  const parts = raw.split('T');
   const dateFormatted = formatShortDate(parts[0]);
   if (!parts[1]) return dateFormatted;
   const hhmm = parts[1].slice(0, 5);

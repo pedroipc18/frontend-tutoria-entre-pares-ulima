@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
@@ -266,6 +266,18 @@ export function useMyAccount() {
     phone: user?.phone || '',
     photoUrl: user?.photoUrl || '',
   });
+
+  useEffect(() => {
+    if (!user) return;
+    setProfile({
+      firstName: user.firstName || '',
+      lastName: user.lastName || '',
+      career: user.career || '',
+      cycle: user.cycle || '',
+      phone: user.phone || '',
+      photoUrl: user.photoUrl || '',
+    });
+  }, [user]);
   const [profileErrors, setProfileErrors] = useState({});
   const [savingProfile, setSavingProfile] = useState(false);
 

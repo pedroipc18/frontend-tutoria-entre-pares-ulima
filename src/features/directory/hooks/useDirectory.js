@@ -190,7 +190,11 @@ export function useTutorDetail(tutorUserId) {
             (ex) => ex.date === d.iso && isHourWithinException(b.hour, ex.range)
           );
           if (isEx) return false;
-          const isOcc = occupied.some((s) => s.date === d.iso && s.startHour === b.hour);
+          const isOcc = occupied.some(
+            (s) =>
+              s.date === d.iso &&
+              (s.endHour ? b.hour >= s.startHour && b.hour < s.endHour : s.startHour === b.hour)
+          );
           return !isOcc;
         })
     );

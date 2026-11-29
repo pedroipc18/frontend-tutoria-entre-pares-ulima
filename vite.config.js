@@ -7,5 +7,5 @@ export default defineConfig(({ command }) => ({
   base:
     command === 'serve'
       ? '/'
-      : process.env.VITE_BASE_PATH || '/tutoria-entre-pares-ulima/',
+      : process.env.VITE_BASE_PATH || '/frontend-tutoria-entre-pares-ulima/',
 }));

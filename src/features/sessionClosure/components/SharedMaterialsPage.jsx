@@ -16,7 +16,20 @@ export function SharedMaterialsPage() {
   const [deletingId, setDeletingId] = useState(null);
 
   if (loading) return <div className="ulima-card p-8 animate-pulse h-64" />;
-  if (!session) return null;
+  if (!session) {
+    return (
+      <EmptyState
+        icon={Link2}
+        title="Sesión no encontrada"
+        description="No existe esta sesión o no tienes permisos para ver su material compartido."
+        action={
+          <Link to="/mis-sesiones">
+            <Button>Volver a mis sesiones</Button>
+          </Link>
+        }
+      />
+    );
+  }
 
   const materials = session.materials || [];
 
