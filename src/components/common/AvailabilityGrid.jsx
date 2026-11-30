@@ -1,7 +1,13 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { TIME_BLOCKS } from '../../data/dataContract';
-import { formatShortDate, getEndHour, getWeekDates, isHourWithinException } from '../../utils/dateUtils';
+import {
+  formatShortDate,
+  getEndHour,
+  getWeekDates,
+  isHourWithinException,
+  isSlotInPast,
+} from '../../utils/dateUtils';
 
 /**
  * Grilla de disponibilidad semanal alineada a Tema4_Mockups_f.pdf (Screens 2.5, 3.2, 4.4)
@@ -51,6 +57,14 @@ export function AvailabilityGrid({
         (s.endHour ? hour >= s.startHour && hour < s.endHour : s.startHour === hour)
     );
     if (isOccupied) return { status: 'occupied', label: 'Ocupado' };
+
+    if (isSlotInPast(dayObj.iso, hour)) {
+      return {
+        status: 'unavailable',
+        label: 'Pasado',
+        reason: 'Este bloque horario ya pasó',
+      };
+    }
 
     if (selectedSlot && selectedSlot.date === dayObj.iso && selectedSlot.hour === hour) {
       return { status: 'selected', label: 'Elegido' };

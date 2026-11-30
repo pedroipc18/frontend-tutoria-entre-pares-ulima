@@ -54,7 +54,7 @@ export const sessionClosureService = {
     return data.materials || [];
   },
 
-  async getTutorHoursSummary(_tutorId, { dateFrom = '2026-05-01', dateTo = '2026-09-30' } = {}) {
+  async getTutorHoursSummary(_tutorId, { dateFrom = '2026-05-01', dateTo = '2026-12-31' } = {}) {
     return apiClient.get('/sessions/hours-summary', {
       params: { dateFrom, dateTo },
     });

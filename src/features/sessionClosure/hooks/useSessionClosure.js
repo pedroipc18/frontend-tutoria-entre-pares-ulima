@@ -182,7 +182,7 @@ export function useTutorHoursSummary() {
   const { user } = useAuth();
   const toast = useToast();
   const [dateFrom, setDateFrom] = useState('2026-05-01');
-  const [dateTo, setDateTo] = useState('2026-09-30');
+  const [dateTo, setDateTo] = useState('2026-12-31');
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
 

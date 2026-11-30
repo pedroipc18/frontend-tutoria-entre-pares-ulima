@@ -4,9 +4,10 @@ import { useToast } from '../../../context/ToastContext';
 import { directoryService } from '../services/directoryService';
 import {
   addDays,
+  getCurrentWeekMondayIso,
   getWeekDates,
   isHourWithinException,
-  REFERENCE_WEEK_START,
+  isSlotInPast,
 } from '../../../utils/dateUtils';
 
 /**
@@ -144,7 +145,7 @@ export function useTutorDetail(tutorUserId) {
   const toast = useToast();
   const [bundle, setBundle] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [weekStart, setWeekStart] = useState(REFERENCE_WEEK_START);
+  const [weekStart, setWeekStart] = useState(() => getCurrentWeekMondayIso());
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [ratingFilter, setRatingFilter] = useState('all');
 
@@ -190,6 +191,7 @@ export function useTutorDetail(tutorUserId) {
             (ex) => ex.date === d.iso && isHourWithinException(b.hour, ex.range)
           );
           if (isEx) return false;
+          if (isSlotInPast(d.iso, b.hour)) return false;
           const isOcc = occupied.some(
             (s) =>
               s.date === d.iso &&

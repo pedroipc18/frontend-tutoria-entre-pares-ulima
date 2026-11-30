@@ -49,7 +49,7 @@ export const supervisionService = {
     return data.accountStatus;
   },
 
-  async getDashboardMetrics({ dateFrom = '2026-05-01', dateTo = '2026-09-30' } = {}) {
+  async getDashboardMetrics({ dateFrom = '2026-05-01', dateTo = '2026-12-31' } = {}) {
     return apiClient.get('/supervision/metrics', {
       params: { dateFrom, dateTo },
     });

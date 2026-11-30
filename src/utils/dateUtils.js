@@ -1,11 +1,41 @@
 /**
  * Utilidades de fecha y hora en español (Perú / Universidad de Lima)
- * Mantiene una fecha de referencia consistente con los datos semilla del ciclo 2026-2
- * para que las grillas semanales y filtros de periodo muestren siempre resultados relevantes.
+ * Usa la fecha y semana actuales del sistema para la grilla de disponibilidad y reservas.
  */
 
-export const REFERENCE_WEEK_START = '2026-09-14'; // Lunes 14/09/2026 (coincide con los mockups)
-export const REFERENCE_TODAY = '2026-09-14';
+export function toIsoDate(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getTodayIso() {
+  return toIsoDate(new Date());
+}
+
+/**
+ * Devuelve el lunes (YYYY-MM-DD) de la semana actual (Lun–Sáb).
+ * Si hoy es domingo, avanza al lunes siguiente para mostrar la próxima semana reservable.
+ */
+export function getCurrentWeekMondayIso() {
+  const now = new Date();
+  const day = now.getDay(); // 0=Dom, 1=Lun, ..., 6=Sáb
+  const diffToMonday = day === 0 ? 1 : 1 - day;
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+  return toIsoDate(monday);
+}
+
+export function isSlotInPast(dateStr, startHour = '00:00') {
+  if (!dateStr) return false;
+  const [y, m, d] = String(dateStr).split('T')[0].split('-').map(Number);
+  const [h, min] = String(startHour || '00:00').split(':').map(Number);
+  const slotDate = new Date(y, (m || 1) - 1, d || 1, h || 0, min || 0, 0, 0);
+  return slotDate.getTime() < Date.now();
+}
+
+export const REFERENCE_WEEK_START = getCurrentWeekMondayIso();
+export const REFERENCE_TODAY = getTodayIso();
 
 const MONTHS_ES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -26,16 +56,9 @@ export const DAY_INDEX_TO_KEY = {
 };
 
 export function parseLocalDate(dateStr) {
-  if (!dateStr) return new Date(2026, 8, 14);
+  if (!dateStr) return new Date();
   const [y, m, d] = dateStr.split('T')[0].split('-').map(Number);
   return new Date(y, (m || 1) - 1, d || 1);
-}
-
-export function toIsoDate(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
 }
 
 export function addDays(dateStr, days) {

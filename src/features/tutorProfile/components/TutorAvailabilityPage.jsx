@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Calendar, Clock, Trash2, AlertCircle, Save, RotateCcw } from 'lucide-react';
 import { Button, Input, Select, ConfirmDialog, EmptyState } from '../../../components/ui';
 import { EXCEPTION_RANGES, TIME_BLOCKS, WEEK_DAYS } from '../../../data/dataContract';
-import { formatLongDate, REFERENCE_TODAY } from '../../../utils/dateUtils';
+import { formatLongDate, getTodayIso } from '../../../utils/dateUtils';
 import { useTutorProfile } from '../hooks/useTutorProfile';
 
 export function TutorAvailabilityPage() {
@@ -26,7 +26,7 @@ export function TutorAvailabilityPage() {
   const [dirty, setDirty] = useState(false);
 
   // Estado formulario de excepción
-  const [exDate, setExDate] = useState('2026-09-29');
+  const [exDate, setExDate] = useState(() => getTodayIso());
   const [exRange, setExRange] = useState('todo_el_dia');
   const [exReason, setExReason] = useState('');
   const [exError, setExError] = useState('');
@@ -332,7 +332,7 @@ export function TutorAvailabilityPage() {
             <Input
               label="Fecha"
               type="date"
-              min={REFERENCE_TODAY}
+              min={getTodayIso()}
               value={exDate}
               onChange={(e) => {
                 setExDate(e.target.value);

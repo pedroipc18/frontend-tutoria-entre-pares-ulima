@@ -8,7 +8,7 @@ import {
   addDays,
   formatLongDate,
   formatDateTime,
-  REFERENCE_WEEK_START,
+  getCurrentWeekMondayIso,
 } from '../../../utils/dateUtils';
 import { useTutorRequests } from '../hooks/useSessions';
 
@@ -23,7 +23,7 @@ export function TutorRequestsPage() {
 
   // Modal proponer horario alternativo
   const [proposeTarget, setProposeTarget] = useState(null);
-  const [weekStart, setWeekStart] = useState(REFERENCE_WEEK_START);
+  const [weekStart, setWeekStart] = useState(() => getCurrentWeekMondayIso());
   const [proposedSlot, setProposedSlot] = useState(null);
   const [proposeNote, setProposeNote] = useState('');
 
