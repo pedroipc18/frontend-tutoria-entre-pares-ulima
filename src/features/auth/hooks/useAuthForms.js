@@ -165,7 +165,12 @@ export function useRegisterForm() {
       setCreatedEmail(values.email.trim().toLowerCase());
       toast.success('Cuenta creada correctamente.');
     } catch (err) {
-      setFormError(err.message || 'No pudimos completar el registro.');
+      const msg = err.message || 'No pudimos completar el registro.';
+      setFormError(msg);
+      if (err.status === 409 || err.code === 'EMAIL_ALREADY_REGISTERED') {
+        setErrors((prev) => ({ ...prev, email: msg }));
+      }
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
