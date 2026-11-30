@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { Mail, CheckCircle2, ArrowLeft, RefreshCw } from 'lucide-react';
 import { Input, Button } from '../../../components/ui';
 import { useRecoverPassword } from '../hooks/useAuthForms';
 
@@ -10,11 +10,17 @@ export function RecoverPasswordPage() {
     setStep,
     email,
     setEmail,
+    code,
+    setCode,
+    simulatedCode,
+    emailDelivery,
     newPassword,
     setNewPassword,
     confirmPassword,
     setConfirmPassword,
     error,
+    codeError,
+    setCodeError,
     submitting,
     sendRecovery,
     saveNewPassword,
@@ -51,8 +57,8 @@ export function RecoverPasswordPage() {
             <div className="text-center">
               <h1 className="text-2xl font-bold text-ink">Recupera tu acceso</h1>
               <p className="text-sm text-ink-muted mt-1">
-                Ingresa tu correo institucional y simularemos el enlace para restablecer tu
-                contraseña.
+                Ingresa tu correo institucional y te enviaremos un código de 6 dígitos para
+                restablecer tu contraseña.
               </p>
             </div>
 
@@ -67,7 +73,7 @@ export function RecoverPasswordPage() {
             />
 
             <Button type="submit" loading={submitting} className="w-full">
-              Enviar enlace de recuperación
+              Enviar código de verificación
             </Button>
 
             <div className="text-center pt-1">
@@ -89,25 +95,60 @@ export function RecoverPasswordPage() {
             </div>
             <h2 className="text-xl font-bold text-ink">Revisa tu correo</h2>
             <p className="text-sm text-ink-muted leading-relaxed">
-              Generamos el enlace de recuperación (envío de correo simulado) para{' '}
-              <span className="font-semibold text-ink">{email}</span>. Puedes continuar directamente
-              al paso de nueva contraseña.
+              {emailDelivery === 'smtp'
+                ? 'Enviamos un código de 6 dígitos a '
+                : 'Generamos un código de verificación de 6 dígitos (envío simulado) para '}
+              <span className="font-semibold text-ink">{email}</span>. El código vence en 15
+              minutos.
             </p>
+
+            {emailDelivery === 'simulated' && simulatedCode && (
+              <div className="p-3.5 rounded-card bg-primary-soft/80 border border-primary/20 text-xs text-ink">
+                <span className="block text-ink-muted">
+                  Modo de correo simulado — tu código de recuperación es:
+                </span>
+                <span className="inline-block mt-1 text-xl font-bold tracking-[0.25em] text-primary">
+                  {simulatedCode}
+                </span>
+              </div>
+            )}
+
             <div className="flex flex-col sm:flex-row gap-2.5 justify-center pt-2">
               <Button variant="secondary" onClick={() => setStep(1)}>
                 Cambiar correo
               </Button>
-              <Button onClick={() => setStep(3)}>Ingresar nueva contraseña</Button>
+              <Button onClick={() => setStep(3)}>Ingresar código y contraseña</Button>
             </div>
           </div>
         )}
 
         {step === 3 && (
-          <form onSubmit={saveNewPassword} className="space-y-4">
+          <form onSubmit={saveNewPassword} className="space-y-4" noValidate>
             <div className="text-center">
               <h2 className="text-xl font-bold text-ink">Define tu nueva contraseña</h2>
               <p className="text-sm text-ink-muted mt-1">Cuenta: {email}</p>
             </div>
+
+            {emailDelivery === 'simulated' && simulatedCode && (
+              <div className="p-2.5 rounded-card bg-primary-soft/70 border border-primary/20 text-center text-xs text-ink-muted">
+                Código simulado activo:{' '}
+                <span className="font-bold tracking-widest text-primary">{simulatedCode}</span>
+              </div>
+            )}
+
+            <Input
+              label="Código de verificación (6 dígitos)"
+              inputMode="numeric"
+              maxLength={6}
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                setCodeError('');
+              }}
+              placeholder="000000"
+              error={codeError}
+              required
+            />
 
             <div>
               <Input
@@ -136,6 +177,18 @@ export function RecoverPasswordPage() {
             <Button type="submit" loading={submitting} className="w-full">
               Guardar contraseña
             </Button>
+
+            <div className="text-center">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={sendRecovery}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline disabled:opacity-50"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Reenviar código
+              </button>
+            </div>
           </form>
         )}
 

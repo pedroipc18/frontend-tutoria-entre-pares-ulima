@@ -80,8 +80,9 @@ export function useLoginForm() {
 }
 
 export function useRegisterForm() {
-  const { registerStudent, registerCoordinator } = useAuth();
+  const { registerStudent, registerCoordinator, verifyEmail } = useAuth();
   const toast = useToast();
+  const navigate = useNavigate();
 
   const [mode, setMode] = useState('estudiante'); // 'estudiante' | 'coordinador'
   const [values, setValues] = useState({
@@ -100,7 +101,13 @@ export function useRegisterForm() {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [createdEmail, setCreatedEmail] = useState('');
+
+  // Estado de verificación de correo por código de 6 dígitos
+  const [pendingVerification, setPendingVerification] = useState(null);
+  const [verificationCode, setVerificationCode] = useState('');
+  const [verifyError, setVerifyError] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
 
   const updateField = (name, val) => {
     setValues((prev) => ({ ...prev, [name]: val }));
@@ -157,13 +164,19 @@ export function useRegisterForm() {
 
     setSubmitting(true);
     try {
-      if (mode === 'coordinador') {
-        await registerCoordinator(values);
-      } else {
-        await registerStudent(values);
-      }
-      setCreatedEmail(values.email.trim().toLowerCase());
-      toast.success('Cuenta creada correctamente.');
+      const res =
+        mode === 'coordinador'
+          ? await registerCoordinator(values)
+          : await registerStudent(values);
+
+      setPendingVerification({
+        email: res.email || values.email.trim().toLowerCase(),
+        simulatedCode: res.verificationCode || '',
+        emailDelivery: res.emailDelivery || 'simulated',
+      });
+      setVerificationCode('');
+      setVerifyError('');
+      toast.info('Te enviamos un código de 6 dígitos para verificar tu correo.');
     } catch (err) {
       const msg = err.message || 'No pudimos completar el registro.';
       setFormError(msg);
@@ -176,6 +189,50 @@ export function useRegisterForm() {
     }
   };
 
+  const handleVerifyCode = async (e) => {
+    e?.preventDefault();
+    setVerifyError('');
+    const clean = verificationCode.trim();
+    if (!/^\d{6}$/.test(clean)) {
+      setVerifyError('Ingresa el código numérico de 6 dígitos.');
+      return;
+    }
+
+    setVerifying(true);
+    try {
+      const result = await verifyEmail(pendingVerification.email, clean);
+      setPendingVerification(null);
+      toast.success('Correo verificado. ¡Bienvenido(a) al programa!');
+      navigate(
+        result.user?.role === USER_ROLES.COORDINADOR ? '/coordinador/tablero' : '/directorio',
+        { replace: true }
+      );
+    } catch (err) {
+      setVerifyError(err.message || 'No se pudo verificar el código.');
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (!pendingVerification?.email) return;
+    setResending(true);
+    setVerifyError('');
+    try {
+      const res = await authService.resendVerificationCode(pendingVerification.email);
+      setPendingVerification((prev) => ({
+        ...prev,
+        simulatedCode: res.verificationCode || '',
+        emailDelivery: res.emailDelivery || 'simulated',
+      }));
+      toast.info(res.message || 'Nuevo código de verificación generado.');
+    } catch (err) {
+      toast.error(err.message || 'No se pudo reenviar el código.');
+    } finally {
+      setResending(false);
+    }
+  };
+
   return {
     mode,
     setMode,
@@ -184,25 +241,37 @@ export function useRegisterForm() {
     errors,
     formError,
     submitting,
-    createdEmail,
-    setCreatedEmail,
+    pendingVerification,
+    setPendingVerification,
+    verificationCode,
+    setVerificationCode,
+    verifyError,
+    setVerifyError,
+    verifying,
+    resending,
     handleSubmit,
+    handleVerifyCode,
+    handleResendCode,
   };
 }
 
 export function useRecoverPassword() {
   const toast = useToast();
-  const [step, setStep] = useState(1); // 1: correo, 2: enviado, 3: nueva contraseña
+  const [step, setStep] = useState(1); // 1: correo, 2: código enviado, 3: ingresar código + nueva contraseña, 4: listo
   const [email, setEmail] = useState('');
-  const [recoveryToken, setRecoveryToken] = useState('');
+  const [code, setCode] = useState('');
+  const [simulatedCode, setSimulatedCode] = useState('');
+  const [emailDelivery, setEmailDelivery] = useState('simulated');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [codeError, setCodeError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const sendRecovery = async (e) => {
     e?.preventDefault();
     setError('');
+    setCodeError('');
     if (!email.trim() || !email.includes('@')) {
       setError('Ingresa un correo institucional válido.');
       return;
@@ -210,9 +279,11 @@ export function useRecoverPassword() {
     setSubmitting(true);
     try {
       const res = await authService.requestPasswordRecovery(email);
-      setRecoveryToken(res?.recoveryToken || '');
+      setSimulatedCode(res?.recoveryCode || res?.recoveryToken || '');
+      setEmailDelivery(res?.emailDelivery || 'simulated');
+      setCode('');
       setStep(2);
-      toast.info('Enlace de recuperación generado.');
+      toast.info(res?.message || 'Código de recuperación de 6 dígitos generado.');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -223,6 +294,13 @@ export function useRecoverPassword() {
   const saveNewPassword = async (e) => {
     e.preventDefault();
     setError('');
+    setCodeError('');
+
+    const cleanCode = code.trim();
+    if (!/^\d{6}$/.test(cleanCode)) {
+      setCodeError('Ingresa el código numérico de 6 dígitos enviado a tu correo.');
+      return;
+    }
     if (newPassword.length < 8) {
       setError('La contraseña debe tener al menos 8 caracteres.');
       return;
@@ -233,11 +311,15 @@ export function useRecoverPassword() {
     }
     setSubmitting(true);
     try {
-      await authService.resetPasswordWithToken(email, newPassword, recoveryToken);
+      await authService.resetPasswordWithToken(email, newPassword, cleanCode);
       toast.success('Contraseña actualizada. Ya puedes iniciar sesión.');
       setStep(4);
     } catch (err) {
-      setError(err.message);
+      if (err.code === 'INVALID_RESET_TOKEN' || err.code === 'RESET_CODE_EXPIRED') {
+        setCodeError(err.message);
+      } else {
+        setError(err.message);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -248,11 +330,17 @@ export function useRecoverPassword() {
     setStep,
     email,
     setEmail,
+    code,
+    setCode,
+    simulatedCode,
+    emailDelivery,
     newPassword,
     setNewPassword,
     confirmPassword,
     setConfirmPassword,
     error,
+    codeError,
+    setCodeError,
     submitting,
     sendRecovery,
     saveNewPassword,

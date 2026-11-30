@@ -37,13 +37,24 @@ export function AuthProvider({ children }) {
 
   const registerStudent = useCallback(async (payload) => {
     const result = await authService.registerStudent(payload);
-    setUser(result.user);
-    setActiveMode(result.activeMode);
+    if (!result.requiresVerification && result.user) {
+      setUser(result.user);
+      setActiveMode(result.activeMode);
+    }
     return result;
   }, []);
 
   const registerCoordinator = useCallback(async (payload) => {
     const result = await authService.registerCoordinator(payload);
+    if (!result.requiresVerification && result.user) {
+      setUser(result.user);
+      setActiveMode(result.activeMode);
+    }
+    return result;
+  }, []);
+
+  const verifyEmail = useCallback(async (email, code) => {
+    const result = await authService.verifyEmail(email, code);
     setUser(result.user);
     setActiveMode(result.activeMode);
     return result;
@@ -79,6 +90,7 @@ export function AuthProvider({ children }) {
     login,
     registerStudent,
     registerCoordinator,
+    verifyEmail,
     logout,
     switchMode,
     updateCurrentUser,

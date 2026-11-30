@@ -1,12 +1,11 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, AlertCircle, Shield } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Mail, AlertCircle, Shield, RefreshCw } from 'lucide-react';
 import { Input, Select, Button, Modal } from '../../../components/ui';
 import { ULIMA_CAREERS, ULIMA_CYCLES } from '../../../data/dataContract';
 import { useRegisterForm } from '../hooks/useAuthForms';
 
 export function RegisterPage() {
-  const navigate = useNavigate();
   const {
     mode,
     setMode,
@@ -15,9 +14,17 @@ export function RegisterPage() {
     errors,
     formError,
     submitting,
-    createdEmail,
-    setCreatedEmail,
+    pendingVerification,
+    setPendingVerification,
+    verificationCode,
+    setVerificationCode,
+    verifyError,
+    setVerifyError,
+    verifying,
+    resending,
     handleSubmit,
+    handleVerifyCode,
+    handleResendCode,
   } = useRegisterForm();
 
   const errorCount = Object.values(errors).filter(Boolean).length;
@@ -209,36 +216,66 @@ export function RegisterPage() {
         </form>
       </div>
 
-      {/* Modal cuenta creada */}
+      {/* Modal verificación de correo con código de 6 dígitos */}
       <Modal
-        isOpen={Boolean(createdEmail)}
-        onClose={() => {
-          setCreatedEmail('');
-          navigate(mode === 'coordinador' ? '/coordinador/tablero' : '/directorio');
-        }}
-        title="Cuenta creada"
+        isOpen={Boolean(pendingVerification)}
+        onClose={() => setPendingVerification(null)}
+        title="Verifica tu correo institucional"
         size="sm"
       >
-        <div className="text-center py-2">
-          <div className="w-12 h-12 rounded-full bg-[#E8F5EE] text-success flex items-center justify-center mx-auto mb-3">
-            <CheckCircle2 className="w-6 h-6" />
+        <form onSubmit={handleVerifyCode} className="space-y-4 py-1" noValidate>
+          <div className="text-center">
+            <div className="w-12 h-12 rounded-full bg-primary-soft text-primary flex items-center justify-center mx-auto mb-3">
+              <Mail className="w-6 h-6" />
+            </div>
+            <p className="text-sm text-ink-muted leading-relaxed">
+              Ingresa el código de 6 dígitos enviado a{' '}
+              <span className="font-semibold text-ink">{pendingVerification?.email}</span> para
+              activar tu cuenta.
+            </p>
           </div>
-          <p className="text-sm text-ink-muted leading-relaxed">
-            Simulamos el envío de verificación a{' '}
-            <span className="font-semibold text-ink">{createdEmail}</span>. Tu cuenta ya está
-            lista para usar en la plataforma.
-          </p>
-          <div className="mt-6 flex flex-col sm:flex-row gap-2.5 justify-center">
+
+          {pendingVerification?.emailDelivery === 'simulated' &&
+            pendingVerification?.simulatedCode && (
+              <div className="p-3 rounded-card bg-primary-soft/80 border border-primary/20 text-center text-xs text-ink">
+                <span className="block text-ink-muted">
+                  Modo de correo simulado — tu código de verificación es:
+                </span>
+                <span className="inline-block mt-1 text-lg font-bold tracking-[0.25em] text-primary">
+                  {pendingVerification.simulatedCode}
+                </span>
+              </div>
+            )}
+
+          <Input
+            label="Código de verificación (6 dígitos)"
+            inputMode="numeric"
+            maxLength={6}
+            value={verificationCode}
+            onChange={(e) => {
+              setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+              setVerifyError('');
+            }}
+            placeholder="000000"
+            error={verifyError}
+            required
+          />
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1">
             <Button
-              onClick={() => {
-                setCreatedEmail('');
-                navigate(mode === 'coordinador' ? '/coordinador/tablero' : '/directorio');
-              }}
+              variant="secondary"
+              size="sm"
+              loading={resending}
+              onClick={handleResendCode}
+              leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
             >
-              {mode === 'coordinador' ? 'Ir al panel del coordinador' : 'Ir al directorio'}
+              Reenviar código
+            </Button>
+            <Button type="submit" loading={verifying}>
+              Verificar y entrar
             </Button>
           </div>
-        </div>
+        </form>
       </Modal>
     </div>
   );

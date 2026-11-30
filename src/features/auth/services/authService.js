@@ -68,12 +68,11 @@ export const authService = {
       },
       { auth: false }
     );
-    setAuthToken(data.token);
-    setStoredActiveMode(data.activeMode);
-    return {
-      user: data.user,
-      activeMode: data.activeMode,
-    };
+    if (data.token) {
+      setAuthToken(data.token);
+      setStoredActiveMode(data.activeMode);
+    }
+    return data;
   },
 
   async registerCoordinator(payload) {
@@ -89,12 +88,37 @@ export const authService = {
       },
       { auth: false }
     );
+    if (data.token) {
+      setAuthToken(data.token);
+      setStoredActiveMode(data.activeMode);
+    }
+    return data;
+  },
+
+  async verifyEmail(email, code) {
+    const data = await apiClient.post(
+      '/auth/verify-email',
+      {
+        email: email.trim().toLowerCase(),
+        code: String(code || '').trim(),
+      },
+      { auth: false }
+    );
     setAuthToken(data.token);
     setStoredActiveMode(data.activeMode);
     return {
       user: data.user,
       activeMode: data.activeMode,
+      message: data.message,
     };
+  },
+
+  async resendVerificationCode(email) {
+    return apiClient.post(
+      '/auth/resend-verification',
+      { email: email.trim().toLowerCase() },
+      { auth: false }
+    );
   },
 
   async logout() {
@@ -133,13 +157,13 @@ export const authService = {
     );
   },
 
-  async resetPasswordWithToken(email, newPassword, token = '') {
+  async resetPasswordWithToken(email, newPassword, code) {
     await apiClient.post(
       '/auth/reset-password',
       {
         email: email.trim().toLowerCase(),
+        code: String(code || '').trim(),
         newPassword,
-        ...(token ? { token } : {}),
       },
       { auth: false }
     );
