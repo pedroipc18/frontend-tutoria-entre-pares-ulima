@@ -14,7 +14,7 @@ import {
  */
 
 export function useLoginForm() {
-  const { login } = useAuth();
+  const { login, verifyEmail } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -23,6 +23,13 @@ export function useLoginForm() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Verificación pendiente si la cuenta fue registrada pero no verificada aún
+  const [pendingVerification, setPendingVerification] = useState(null);
+  const [verificationCode, setVerificationCode] = useState('');
+  const [verifyError, setVerifyError] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
 
   const validate = () => {
     const errors = {};
@@ -54,8 +61,61 @@ export function useLoginForm() {
       }
     } catch (err) {
       setFormError(err.message || 'No se pudo iniciar sesión.');
+      if (err.code === 'EMAIL_NOT_VERIFIED') {
+        setPendingVerification({
+          email: email.trim().toLowerCase(),
+          simulatedCode: '',
+          emailDelivery: 'real',
+        });
+        setVerificationCode('');
+        setVerifyError('');
+      }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleVerifyCode = async (e) => {
+    e?.preventDefault();
+    setVerifyError('');
+    const clean = verificationCode.trim();
+    if (!/^\d{6}$/.test(clean)) {
+      setVerifyError('Ingresa el código numérico de 6 dígitos.');
+      return;
+    }
+
+    setVerifying(true);
+    try {
+      const result = await verifyEmail(pendingVerification.email, clean);
+      setPendingVerification(null);
+      toast.success(`Correo verificado. Bienvenido(a), ${result.user.firstName.split(' ')[0]}.`);
+      navigate(
+        result.user?.role === USER_ROLES.COORDINADOR ? '/coordinador/tablero' : '/directorio',
+        { replace: true }
+      );
+    } catch (err) {
+      setVerifyError(err.message || 'No se pudo verificar el código.');
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (!pendingVerification?.email) return;
+    setResending(true);
+    setVerifyError('');
+    try {
+      const res = await authService.resendVerificationCode(pendingVerification.email);
+      setPendingVerification((prev) => ({
+        ...prev,
+        simulatedCode: res.verificationCode || '',
+        emailDelivery: res.emailDelivery || 'simulated',
+      }));
+      toast.info(res.message || 'Nuevo código enviado a tu correo.');
+    } catch (err) {
+      toast.error(err.message || 'No se pudo reenviar el código.');
+    } finally {
+      setResending(false);
     }
   };
 
@@ -74,7 +134,17 @@ export function useLoginForm() {
     fieldErrors,
     formError,
     submitting,
+    pendingVerification,
+    setPendingVerification,
+    verificationCode,
+    setVerificationCode,
+    verifyError,
+    setVerifyError,
+    verifying,
+    resending,
     handleSubmit,
+    handleVerifyCode,
+    handleResendCode,
     fillDemo,
   };
 }

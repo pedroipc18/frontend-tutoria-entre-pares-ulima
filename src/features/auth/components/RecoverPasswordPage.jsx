@@ -95,11 +95,13 @@ export function RecoverPasswordPage() {
             </div>
             <h2 className="text-xl font-bold text-ink">Revisa tu correo</h2>
             <p className="text-sm text-ink-muted leading-relaxed">
-              {emailDelivery === 'smtp'
+              {emailDelivery !== 'simulated'
                 ? 'Enviamos un código de 6 dígitos a '
                 : 'Generamos un código de verificación de 6 dígitos (envío simulado) para '}
               <span className="font-semibold text-ink">{email}</span>. El código vence en 15
               minutos.
+              {emailDelivery !== 'simulated' &&
+                ' Si no lo encuentras en tu bandeja principal, revisa Correo no deseado / Spam.'}
             </p>
 
             {emailDelivery === 'simulated' && simulatedCode && (

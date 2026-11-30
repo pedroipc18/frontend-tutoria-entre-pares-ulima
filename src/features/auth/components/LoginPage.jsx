@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, EyeOff, AlertCircle, GraduationCap, KeyRound } from 'lucide-react';
-import { Input, Button } from '../../../components/ui';
+import { Eye, EyeOff, AlertCircle, KeyRound, Mail, RefreshCw } from 'lucide-react';
+import { Input, Button, Modal } from '../../../components/ui';
 import { useLoginForm } from '../hooks/useAuthForms';
 
 const DEMO_ACCOUNTS = [
@@ -36,7 +36,17 @@ export function LoginPage() {
     fieldErrors,
     formError,
     submitting,
+    pendingVerification,
+    setPendingVerification,
+    verificationCode,
+    setVerificationCode,
+    verifyError,
+    setVerifyError,
+    verifying,
+    resending,
     handleSubmit,
+    handleVerifyCode,
+    handleResendCode,
     fillDemo,
   } = useLoginForm();
 
@@ -154,6 +164,68 @@ export function LoginPage() {
           </p>
         </div>
       </div>
+
+      {/* Modal para completar verificación si la cuenta aún no verificó su correo */}
+      <Modal
+        isOpen={Boolean(pendingVerification)}
+        onClose={() => setPendingVerification(null)}
+        title="Verifica tu correo institucional"
+        size="sm"
+      >
+        <form onSubmit={handleVerifyCode} className="space-y-4 py-1" noValidate>
+          <div className="text-center">
+            <div className="w-12 h-12 rounded-full bg-primary-soft text-primary flex items-center justify-center mx-auto mb-3">
+              <Mail className="w-6 h-6" />
+            </div>
+            <p className="text-sm text-ink-muted leading-relaxed">
+              Ingresa el código de 6 dígitos enviado a{' '}
+              <span className="font-semibold text-ink">{pendingVerification?.email}</span> para
+              activar tu cuenta e iniciar sesión. Si no lo ves, revisa tu carpeta de Spam o reenvíalo.
+            </p>
+          </div>
+
+          {pendingVerification?.emailDelivery === 'simulated' &&
+            pendingVerification?.simulatedCode && (
+              <div className="p-3 rounded-card bg-primary-soft/80 border border-primary/20 text-center text-xs text-ink">
+                <span className="block text-ink-muted">
+                  Modo de correo simulado — tu código de verificación es:
+                </span>
+                <span className="inline-block mt-1 text-lg font-bold tracking-[0.25em] text-primary">
+                  {pendingVerification.simulatedCode}
+                </span>
+              </div>
+            )}
+
+          <Input
+            label="Código de verificación (6 dígitos)"
+            inputMode="numeric"
+            maxLength={6}
+            value={verificationCode}
+            onChange={(e) => {
+              setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+              setVerifyError('');
+            }}
+            placeholder="000000"
+            error={verifyError}
+            required
+          />
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1">
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={resending}
+              onClick={handleResendCode}
+              leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+            >
+              Reenviar código
+            </Button>
+            <Button type="submit" loading={verifying}>
+              Verificar y entrar
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }
