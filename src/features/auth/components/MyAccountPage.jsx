@@ -127,6 +127,7 @@ export function MyAccountPage() {
                 value={profile.phone}
                 onChange={(e) => updateProfileField('phone', e.target.value)}
                 placeholder="987 654 321"
+                error={profileErrors.phone}
               />
             </div>
 
