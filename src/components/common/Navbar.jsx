@@ -11,6 +11,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { Avatar } from './Avatar';
 import { Button } from '../ui/Button';
+import logoTutoria from './LOGO TUTORIA.jpg';
 
 export function Navbar() {
   const { user, activeMode, isAuthenticated, isCoordinator, switchMode, logout } = useAuth();
@@ -124,13 +125,13 @@ export function Navbar() {
             }
             className="flex items-center gap-3 shrink-0"
           >
-            <span
-              className={`font-bold text-[18px] tracking-tight ${
-                isDark ? 'text-white' : 'text-primary'
-              }`}
-            >
-              Tutorías entre pares
-            </span>
+            <img
+              src={logoTutoria}
+              alt="Tutorías entre pares"
+              width={1600}
+              height={528}
+              className="h-12 w-auto"
+            />
             {isDark && (
               <span className="hidden sm:inline-flex items-center px-3 py-0.5 rounded-full bg-accent text-[#1C1B2E] text-[10px] font-bold uppercase tracking-wider">
                 Panel del coordinador
