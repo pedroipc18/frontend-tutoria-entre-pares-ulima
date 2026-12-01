@@ -477,6 +477,10 @@ export function useMyAccount() {
     if (profile.photoUrl.trim() && !/^https?:\/\//i.test(profile.photoUrl.trim())) {
       errs.photoUrl = 'Ingresa una URL válida que comience con http:// o https://';
     }
+    const phoneDigits = profile.phone.replace(/\s+/g, '');
+    if (phoneDigits && !/^(9\d{8}|\d{7})$/.test(phoneDigits)) {
+      errs.phone = 'Ingresa un celular de 9 dígitos que empiece con 9 o un fijo de 7 dígitos.';
+    }
     setProfileErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
