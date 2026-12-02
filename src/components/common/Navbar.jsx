@@ -12,6 +12,7 @@ import { useToast } from '../../context/ToastContext';
 import { Avatar } from './Avatar';
 import { Button } from '../ui/Button';
 import logoTutoria from './LOGO TUTORIA.jpg';
+import logoTutoriaCoord from './LOGO TUTORIA-coord.png';
 
 export function Navbar() {
   const { user, activeMode, isAuthenticated, isCoordinator, switchMode, logout } = useAuth();
@@ -126,7 +127,7 @@ export function Navbar() {
             className="flex items-center gap-3 shrink-0"
           >
             <img
-              src={logoTutoria}
+              src={isDark ? logoTutoriaCoord : logoTutoria}
               alt="Tutorías entre pares"
               width={1600}
               height={528}

@@ -119,13 +119,6 @@ export function useLoginForm() {
     }
   };
 
-  const fillDemo = (demoEmail, demoPass) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    setFieldErrors({});
-    setFormError('');
-  };
-
   return {
     email,
     setEmail,
@@ -145,7 +138,6 @@ export function useLoginForm() {
     handleSubmit,
     handleVerifyCode,
     handleResendCode,
-    fillDemo,
   };
 }
 

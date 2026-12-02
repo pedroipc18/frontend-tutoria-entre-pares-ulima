@@ -1,31 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, EyeOff, AlertCircle, KeyRound, Mail, RefreshCw } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle, Mail, RefreshCw } from 'lucide-react';
 import { Input, Button, Modal } from '../../../components/ui';
 import { useLoginForm } from '../hooks/useAuthForms';
-
-const DEMO_ACCOUNTS = [
-  {
-    label: 'Estudiante (Joaquín)',
-    email: 'joaquin.medina@aloe.ulima.edu.pe',
-    pass: 'Ulima2026!',
-  },
-  {
-    label: 'Estudiante + Tutor (Camila)',
-    email: 'camila.quispe@aloe.ulima.edu.pe',
-    pass: 'Ulima2026!',
-  },
-  {
-    label: 'Tutor con solicitudes (Sebastián)',
-    email: 'sebastian.rojas@aloe.ulima.edu.pe',
-    pass: 'Ulima2026!',
-  },
-  {
-    label: 'Coordinadora (Rosa)',
-    email: 'rosa.enriquez@ulima.edu.pe',
-    pass: 'Coord2026!',
-  },
-];
 
 export function LoginPage() {
   const {
@@ -47,7 +24,6 @@ export function LoginPage() {
     handleSubmit,
     handleVerifyCode,
     handleResendCode,
-    fillDemo,
   } = useLoginForm();
 
   const [showPass, setShowPass] = useState(false);
@@ -56,8 +32,8 @@ export function LoginPage() {
     <div className="app-container py-10 lg:py-16">
       <div className="max-w-4xl mx-auto ulima-card overflow-hidden grid grid-cols-1 md:grid-cols-12">
         {/* Columna izquierda informativa — lavanda suave fiel a Screen 1.2 */}
-        <div className="md:col-span-5 bg-primary-soft p-8 sm:p-9 flex flex-col justify-between border-b md:border-b-0 md:border-r border-border">
-          <div className="pt-2">
+        <div className="md:col-span-5 bg-primary-soft p-8 sm:p-9 flex flex-col justify-center border-b md:border-b-0 md:border-r border-border">
+          <div>
             <span className="inline-block text-xs font-bold uppercase tracking-wider text-primary mb-3">
               Universidad de Lima
             </span>
@@ -68,27 +44,6 @@ export function LoginPage() {
               Consulta tu agenda, revisa el material compartido por tus tutores o gestiona tu
               disponibilidad semanal desde un solo lugar.
             </p>
-          </div>
-
-          {/* Cuentas de demostración para probar los 4 roles */}
-          <div className="mt-8 pt-5 border-t border-primary/15">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-primary flex items-center gap-1.5 mb-2.5">
-              <KeyRound className="w-3.5 h-3.5" />
-              Accesos de prueba
-            </p>
-            <div className="space-y-1.5">
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  onClick={() => fillDemo(acc.email, acc.pass)}
-                  className="w-full text-left px-3 py-2 rounded-card bg-white/95 border border-border hover:border-primary text-xs transition-colors"
-                >
-                  <span className="font-semibold text-ink block">{acc.label}</span>
-                  <span className="text-ink-muted">{acc.email}</span>
-                </button>
-              ))}
-            </div>
           </div>
         </div>
 
