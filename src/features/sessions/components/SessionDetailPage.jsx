@@ -218,17 +218,13 @@ export function SessionDetailPage() {
                 <div className="flex items-center gap-2.5 text-sm">
                   <Video className="w-4 h-4 text-primary shrink-0" />
                   <div>
-                    <span className="text-xs text-ink-muted block">Enlace de la sesión remota</span>
-                    {session.meetingUrl ? (
-                      <a
-                        href={session.meetingUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-semibold text-primary hover:underline inline-flex items-center gap-1"
-                      >
-                        {session.meetingUrl}
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
+                    <span className="text-xs text-ink-muted block">Sala virtual de la tutoría</span>
+                    {session.status === SESSION_STATUS.PROGRAMADA && (isTutorOfSession || isStudentOfSession) ? (
+                      <span className="text-ink">
+                        Videollamada propia con pizarra, chat y subtítulos. Se habilita poco antes del inicio; al entrar verás cuánto falta.
+                      </span>
+                    ) : session.status === SESSION_STATUS.PROGRAMADA ? (
+                      <span className="text-ink-muted">Solo el tutor y el estudiante pueden entrar.</span>
                     ) : (
                       <span className="text-ink-muted">
                         Se habilitará al confirmarse la sesión.
@@ -247,6 +243,13 @@ export function SessionDetailPage() {
                   </div>
                 </div>
               )}
+              {session.modality === 'remota' &&
+                session.status === SESSION_STATUS.PROGRAMADA &&
+                (isTutorOfSession || isStudentOfSession) && (
+                  <Link to={`/sesiones/${session.id}/sala`} className="shrink-0">
+                    <Button leftIcon={<Video className="w-4 h-4" />}>Entrar a la sala</Button>
+                  </Link>
+                )}
             </div>
 
             <div className="p-3.5 rounded-card bg-bg border border-border text-xs text-ink-muted">
