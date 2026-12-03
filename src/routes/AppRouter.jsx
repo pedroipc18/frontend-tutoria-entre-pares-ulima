@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import { MainLayout } from '../layouts/MainLayout';
 import { DashboardLayout } from '../layouts/DashboardLayout';
@@ -36,6 +36,11 @@ import { TutorHoursSummaryPage } from '../features/sessionClosure/components/Tut
 import { MyReviewsPage } from '../features/reviews/components/MyReviewsPage';
 import { TutorRankingPage } from '../features/reviews/components/TutorRankingPage';
 
+// Sala virtual propia (WebRTC) — carga diferida: solo se descarga al entrar a una llamada
+const VideoRoomPage = lazy(() =>
+  import('../features/videoCall/components/VideoRoomPage').then((m) => ({ default: m.VideoRoomPage }))
+);
+
 // HU-7
 import { CoordinatorTutorsPage } from '../features/supervision/components/CoordinatorTutorsPage';
 import { CoordinatorTutorDetailPage } from '../features/supervision/components/CoordinatorTutorDetailPage';
@@ -55,6 +60,18 @@ export function AppRouter() {
           <Route path="/directorio" element={<DirectoryPage />} />
           <Route path="/tutores/:tutorId" element={<TutorDetailPage />} />
           <Route path="/ranking" element={<TutorRankingPage />} />
+        </Route>
+
+        {/* Sala de videollamada: pantalla completa, sin el layout del panel */}
+        <Route element={<ProtectedRoute allowedRoles={[USER_ROLES.ESTUDIANTE]} />}>
+          <Route
+            path="/sesiones/:sessionId/sala"
+            element={
+              <Suspense fallback={<div className="min-h-screen bg-[#14132A]" />}>
+                <VideoRoomPage />
+              </Suspense>
+            }
+          />
         </Route>
 
         {/* Vistas autenticadas (cualquier rol autenticado) */}

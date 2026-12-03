@@ -223,6 +223,7 @@ export function MySessionsPage() {
               const canClose = isTutor && ses.status === SESSION_STATUS.PROGRAMADA;
               const canRate =
                 !isTutor && ses.status === SESSION_STATUS.REALIZADA && !ses.review;
+              const canJoinRoom = ses.modality === 'remota' && ses.status === SESSION_STATUS.PROGRAMADA;
 
               return (
                 <article
@@ -295,6 +296,14 @@ export function MySessionsPage() {
 
                   {/* Acciones */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {canJoinRoom && (
+                      <Link to={`/sesiones/${ses.id}/sala`}>
+                        <Button size="sm" leftIcon={<Video className="w-3.5 h-3.5" />}>
+                          Entrar a la sala
+                        </Button>
+                      </Link>
+                    )}
+
                     {canClose && (
                       <Link to={`/sesiones/${ses.id}/cerrar`}>
                         <Button size="sm" leftIcon={<ClipboardCheck className="w-3.5 h-3.5" />}>

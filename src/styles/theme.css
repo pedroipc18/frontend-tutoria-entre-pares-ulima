@@ -29,6 +29,19 @@
   --color-info: #3B6FA8;
   --color-info-soft: #E9F2FA;
 
+  /* Sala virtual (llamada en curso): carbón neutro estilo Meet + acentos de marca */
+  --room-bg: #202124;
+  --room-surface: #2D2E31;
+  --room-raised: #3C4043;
+  --room-hover: #4A4E53;
+  --room-line: rgba(255, 255, 255, 0.1);
+  --room-text: #E8EAED;
+  --room-muted: #A8ADB3;
+  --room-accent: #C9C5F3;      /* lavanda de marca para estados activos */
+  --room-accent-ink: #2B2670;  /* primario oscuro sobre lavanda */
+  --room-presence: #E0A03A;    /* ámbar ULima: mano, cursor y láser del otro */
+  --room-danger: #E5534B;
+
   /* Forma y profundidad */
   --radius-card: 8px;
   --radius-control: 8px;
@@ -194,4 +207,24 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--color-text-muted);
+}
+
+/* Sala virtual: reacciones que flotan desde la esquina inferior izquierda */
+@keyframes room-reaction-float {
+  0% { transform: translateY(0) scale(0.7); opacity: 0; }
+  12% { transform: translateY(-12px) scale(1); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(-240px) scale(1); opacity: 0; }
+}
+.room-reaction {
+  animation: room-reaction-float 4s cubic-bezier(0.22, 0.8, 0.36, 1) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-reaction { animation: none; opacity: 1; }
+}
+
+/* Sala virtual: barras de "está hablando" */
+@keyframes room-eq {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
 }

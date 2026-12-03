@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { authService } from '../services/authService';
@@ -13,10 +13,30 @@ import {
  * Custom Hooks (Patrón Facade) para HU-1: Cuenta y acceso
  */
 
+const AUTH_PATHS = ['/iniciar-sesion', '/registro', '/recuperar-contrasena'];
+
+/**
+ * Ruta a la que se intentaba entrar antes del login (la guarda ProtectedRoute).
+ * Solo se aceptan rutas internas de la app, nunca URLs externas.
+ */
+function getReturnPath(location) {
+  const from = location.state?.from;
+  if (!from || typeof from.pathname !== 'string') return null;
+  const path = `${from.pathname}${typeof from.search === 'string' ? from.search : ''}`;
+  if (!path.startsWith('/') || path.startsWith('//') || AUTH_PATHS.includes(from.pathname)) return null;
+  return path;
+}
+
+function homeFor(user) {
+  return user?.role === USER_ROLES.COORDINADOR ? '/coordinador/tablero' : '/directorio';
+}
+
 export function useLoginForm() {
   const { login, verifyEmail } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnPath = getReturnPath(location);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,11 +74,8 @@ export function useLoginForm() {
     try {
       const { user } = await login(email, password);
       toast.success(`Bienvenido(a), ${user.firstName.split(' ')[0]}.`);
-      if (user.role === USER_ROLES.COORDINADOR) {
-        navigate('/coordinador/tablero', { replace: true });
-      } else {
-        navigate('/directorio', { replace: true });
-      }
+      // Vuelve a la página que se quería abrir (p. ej. el enlace de la sala virtual)
+      navigate(returnPath || homeFor(user), { replace: true });
     } catch (err) {
       setFormError(err.message || 'No se pudo iniciar sesión.');
       if (err.code === 'EMAIL_NOT_VERIFIED') {
@@ -89,10 +106,7 @@ export function useLoginForm() {
       const result = await verifyEmail(pendingVerification.email, clean);
       setPendingVerification(null);
       toast.success(`Correo verificado. Bienvenido(a), ${result.user.firstName.split(' ')[0]}.`);
-      navigate(
-        result.user?.role === USER_ROLES.COORDINADOR ? '/coordinador/tablero' : '/directorio',
-        { replace: true }
-      );
+      navigate(returnPath || homeFor(result.user), { replace: true });
     } catch (err) {
       setVerifyError(err.message || 'No se pudo verificar el código.');
     } finally {
