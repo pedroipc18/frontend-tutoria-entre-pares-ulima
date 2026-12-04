@@ -47,18 +47,13 @@ function PreviewToggle({ on, disabled, onClick, label, IconOn, IconOff, level = 
       aria-label={label}
       aria-pressed={!on}
       title={label}
-      className={`relative h-14 w-14 rounded-full flex items-center justify-center transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black ${
+      className={`relative h-14 w-14 rounded-full flex items-center justify-center transition-[background-color,box-shadow] duration-100 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black ${
         on ? 'border border-white/80 text-white hover:bg-white/15' : 'bg-room-danger text-white hover:brightness-110'
       }`}
+      // Nivel de voz: un halo verde alrededor del círculo que crece al hablar (no se monta sobre el borde)
+      style={on && level > 0.04 ? { boxShadow: `0 0 0 ${2 + Math.round(level * 8)}px rgba(127, 224, 168, 0.45)` } : undefined}
     >
       {on ? <IconOn className="w-6 h-6" aria-hidden="true" /> : <IconOff className="w-6 h-6" aria-hidden="true" />}
-      {on && level > 0.04 && (
-        <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 flex gap-[3px]" aria-hidden="true">
-          {[0.3, 0.6, 0.3].map((f, i) => (
-            <span key={i} className="w-1 rounded-full bg-[#7FE0A8]" style={{ height: 3 + level * 10 * (1 - Math.abs(i - 1) * 0.4) }} />
-          ))}
-        </span>
-      )}
     </button>
   );
 }

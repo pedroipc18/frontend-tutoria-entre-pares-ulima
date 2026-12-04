@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { chunkElements, IMAGE_CHUNK_CHARS, MAX_APPEND_POINTS, MAX_POINTS, round4, WB_COLORS } from '../lib/dataProtocol';
-import { BOARD_H, BOARD_W, hitTest, newId } from '../lib/whiteboardModel';
+import { BOARD_H, BOARD_W, hitTest, newId, translateElement } from '../lib/whiteboardModel';
 import { loadImage, prepareImage } from '../lib/imageUtils';
 
 /**
@@ -42,6 +42,8 @@ export function useWhiteboard({ send, subscribe }) {
   const laserRef = useRef({ local: [], remote: [] });
   const imagesRef = useRef(new Map()); // id → { img, mime, base64 }
   const incomingImagesRef = useRef(new Map()); // id → { mime, parts, chunks[] }
+  const dragRef = useRef(null); // elemento que se está moviendo: { id, origin, before }
+  const dragTimerRef = useRef(0);
 
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const syncHistory = () => setHistory({ undo: undoRef.current.length, redo: redoRef.current.length });
@@ -308,6 +310,91 @@ export function useWhiteboard({ send, subscribe }) {
     [send, bump, sendImageData]
   );
 
+  /* ------------------------ Seleccionar, mover y editar ------------------------ */
+
+  /** Id del elemento visible más arriba bajo el punto (o null). */
+  const elementAt = useCallback(({ x, y }) => {
+    const X = x * BOARD_W;
+    const Y = y * BOARD_H;
+    const els = [...elementsRef.current.values()];
+    for (let i = els.length - 1; i >= 0; i -= 1) {
+      if (hitTest(els[i], X, Y, 8)) return els[i].id;
+    }
+    return null;
+  }, []);
+
+  const beginDrag = useCallback(
+    ({ x, y }) => {
+      const id = elementAt({ x, y });
+      dragRef.current = id ? { id, origin: [x, y], before: elementsRef.current.get(id) } : null;
+      return id;
+    },
+    [elementAt]
+  );
+
+  const drag = useCallback(
+    ({ x, y }) => {
+      const current = dragRef.current;
+      if (!current) return;
+      if (!elementsRef.current.has(current.id)) {
+        // El otro participante lo borró mientras se arrastraba
+        dragRef.current = null;
+        return;
+      }
+      const next = translateElement(current.before, x - current.origin[0], y - current.origin[1]);
+      elementsRef.current.set(current.id, next);
+      const now = performance.now();
+      if (now - dragTimerRef.current > SHAPE_FLUSH_MS) {
+        dragTimerRef.current = now;
+        send('wb:update', { el: next });
+      }
+      bump();
+    },
+    [send, bump]
+  );
+
+  const endDrag = useCallback(() => {
+    const current = dragRef.current;
+    dragRef.current = null;
+    if (!current) return;
+    const after = elementsRef.current.get(current.id);
+    if (!after || after.p.every((v, i) => v === current.before.p[i])) return; // clic sin mover
+    send('wb:update', { el: after }); // posición final exacta
+    pushUndo({ kind: 'update', before: current.before, after });
+  }, [send]);
+
+  const removeElements = useCallback(
+    (ids) => {
+      const els = ids.map((id) => elementsRef.current.get(id)).filter(Boolean);
+      if (!els.length) return;
+      els.forEach((el) => elementsRef.current.delete(el.id));
+      send('wb:remove', { ids: els.map((el) => el.id) });
+      pushUndo({ kind: 'remove', els });
+      bump();
+    },
+    [send, bump]
+  );
+
+  /** Cambia el texto de un texto o nota existente (doble clic con la herramienta Seleccionar). */
+  const updateText = useCallback(
+    (id, text) => {
+      const el = elementsRef.current.get(id);
+      if (!el) return;
+      const clean = String(text || '').slice(0, 500);
+      if (el.t === 'text' && !clean.trim()) {
+        removeElements([id]); // un texto vacío se elimina
+        return;
+      }
+      if (clean === el.tx) return;
+      const after = { ...el, tx: clean };
+      elementsRef.current.set(id, after);
+      send('wb:update', { el: after });
+      pushUndo({ kind: 'update', before: el, after });
+      bump();
+    },
+    [send, bump, removeElements]
+  );
+
   /* -------------------------------- Borrador ------------------------------- */
 
   const eraseAt = useCallback(
@@ -343,11 +430,21 @@ export function useWhiteboard({ send, subscribe }) {
     ids.forEach((id) => elementsRef.current.delete(id));
     if (ids.length) send('wb:remove', { ids });
   };
+  const applyUpdate = (el) => {
+    if (!elementsRef.current.has(el.id)) return; // ya no existe: no se revive
+    elementsRef.current.set(el.id, el);
+    send('wb:update', { el });
+  };
 
   const undo = useCallback(() => {
     const entry = undoRef.current.pop();
     if (!entry) return;
-    if (entry.kind === 'add') applyRemove([entry.el]);
+    if (entry.kind === 'add') {
+      // Se guarda su estado actual (p. ej. si se movió) para que Rehacer lo devuelva igual
+      const current = elementsRef.current.get(entry.el.id);
+      if (current) entry.el = current;
+      applyRemove([entry.el]);
+    } else if (entry.kind === 'update') applyUpdate(entry.before);
     else applyAdd(entry.els);
     redoRef.current.push(entry);
     syncHistory();
@@ -359,6 +456,7 @@ export function useWhiteboard({ send, subscribe }) {
     const entry = redoRef.current.pop();
     if (!entry) return;
     if (entry.kind === 'add') applyAdd([entry.el]);
+    else if (entry.kind === 'update') applyUpdate(entry.after);
     else applyRemove(entry.els);
     undoRef.current.push(entry);
     syncHistory();
@@ -414,6 +512,13 @@ export function useWhiteboard({ send, subscribe }) {
     version,
     images: new Map([...imagesRef.current].map(([id, v]) => [id, v.img])),
     getElements: () => [...elementsRef.current.values()],
+    getElement: (id) => (id ? elementsRef.current.get(id) || null : null),
+    elementAt,
+    beginDrag,
+    drag,
+    endDrag,
+    updateText,
+    removeElements,
     pasteImage,
     count: elementsRef.current.size,
     canUndo: history.undo > 0,
