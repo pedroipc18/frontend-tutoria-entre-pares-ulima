@@ -42,14 +42,14 @@ export function LandingPage() {
 
   return (
     <div>
-      {/* Hero — lavanda suave fiel a Screen 1.1 */}
+      {/* Hero — foto de la biblioteca con velo índigo (ver .ulima-hero en theme.css) */}
       <section className="ulima-hero">
         <div className="app-container py-14 lg:py-20">
           <div className="max-w-3xl mx-auto text-center">
-            <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-bold text-ink leading-[1.15] tracking-tight">
+            <h1 className="ulima-hero-text text-3xl sm:text-4xl lg:text-[40px] font-bold text-white leading-[1.15] tracking-tight">
               Refuerza tus cursos con estudiantes que ya los dominan
             </h1>
-            <p className="mt-4 text-[16px] text-ink-muted max-w-2xl mx-auto leading-relaxed">
+            <p className="ulima-hero-text mt-4 text-[16px] text-white/95 max-w-2xl mx-auto leading-relaxed">
               Busca por curso, revisa la ficha del tutor y reserva un bloque de su disponibilidad
               semanal.
             </p>
@@ -77,7 +77,7 @@ export function LandingPage() {
             {/* Accesos rápidos de cursos (cargados dinámicamente desde el API) */}
             {quickCourses.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
-                <span className="text-ink-muted">Cursos frecuentes:</span>
+                <span className="ulima-hero-text text-white/95 font-medium">Cursos frecuentes:</span>
                 {quickCourses.map((course) => (
                   <button
                     key={course.code}
