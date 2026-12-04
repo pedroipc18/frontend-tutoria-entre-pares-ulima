@@ -9,6 +9,7 @@ import {
   Highlighter,
   Keyboard,
   Minus,
+  MousePointer2,
   Pencil,
   Redo2,
   Square,
@@ -20,7 +21,7 @@ import {
 import { ConfirmDialog } from '../../../components/ui';
 import { useToast } from '../../../context/ToastContext';
 import { WB_COLORS } from '../lib/dataProtocol';
-import { BOARD_RATIO, BOARD_W, drawAll, exportPng, fontSize, NOTE_FILL, NOTE_H, NOTE_W } from '../lib/whiteboardModel';
+import { BOARD_RATIO, BOARD_W, boundsOf, drawAll, exportPng, fontSize, NOTE_FILL, NOTE_H, NOTE_W } from '../lib/whiteboardModel';
 import { useWhiteboard } from '../hooks/useWhiteboard';
 
 /**
@@ -29,6 +30,7 @@ import { useWhiteboard } from '../hooks/useWhiteboard';
  */
 
 const TOOLS = [
+  { id: 'select', label: 'Seleccionar y mover', key: 'V', Icon: MousePointer2 },
   { id: 'pen', label: 'Lápiz', key: 'P', Icon: Pencil },
   { id: 'hl', label: 'Resaltador', key: 'H', Icon: Highlighter },
   { id: 'line', label: 'Línea', key: 'L', Icon: Minus },
@@ -84,7 +86,9 @@ export function Whiteboard({ send, subscribe, active, peerName = 'Participante' 
   const [color, setColor] = useState(WB_COLORS[1]);
   const [width, setWidth] = useState(2);
   const [background, setBackground] = useState('dots');
-  const [editor, setEditor] = useState(null); // { tool, x, y, text }
+  const [editor, setEditor] = useState(null); // { tool, x, y, text, editId?, color?, width? }
+  const [selectedId, setSelectedId] = useState(null);
+  const [hoverId, setHoverId] = useState(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [showKeys, setShowKeys] = useState(false);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -98,6 +102,19 @@ export function Whiteboard({ send, subscribe, active, peerName = 'Participante' 
   editorStateRef.current = editor;
   const boardRef = useRef(board);
   boardRef.current = board;
+  const toolRef = useRef(tool);
+  toolRef.current = tool;
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
+  const hoverIdRef = useRef(null);
+
+  // Al cambiar de herramienta se suelta la selección
+  useEffect(() => {
+    if (tool === 'select') return;
+    setSelectedId(null);
+    setHoverId(null);
+    hoverIdRef.current = null;
+  }, [tool]);
 
   /* ------------------------------ Tamaño del tablero ------------------------------ */
 
@@ -132,9 +149,12 @@ export function Whiteboard({ send, subscribe, active, peerName = 'Participante' 
     }
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, W, H);
-    drawAll(ctx, board.getElements(), W, H, board.images);
+    // El texto que se está editando no se dibuja: lo muestra el cuadro de edición encima
+    const editingId = editor?.editId;
+    const elements = board.getElements();
+    drawAll(ctx, editingId ? elements.filter((el) => el.id !== editingId) : elements, W, H, board.images);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [board.version, size]);
+  }, [board.version, size, editor?.editId]);
 
   // Puntero láser: rastro que se desvanece (propio en rojo, del otro en ámbar)
   useEffect(() => {
@@ -183,7 +203,8 @@ export function Whiteboard({ send, subscribe, active, peerName = 'Participante' 
     const current = editorStateRef.current;
     if (!current) return;
     editorStateRef.current = null;
-    boardRef.current.addTextElement({ tool: current.tool, color, width, x: current.x, y: current.y, text: current.text });
+    if (current.editId) boardRef.current.updateText(current.editId, current.text);
+    else boardRef.current.addTextElement({ tool: current.tool, color, width, x: current.x, y: current.y, text: current.text });
     setEditor(null);
   }, [color, width]);
 
@@ -203,6 +224,16 @@ export function Whiteboard({ send, subscribe, active, peerName = 'Participante' 
   const onPointerDown = (event) => {
     if (event.button !== 0) return;
     const pt = pointOf(event);
+    if (tool === 'select') {
+      if (editorStateRef.current) commitEditor();
+      const id = board.beginDrag(pt);
+      setSelectedId(id);
+      if (id) {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        pointerDownRef.current = true;
+      }
+      return;
+    }
     if (tool === 'text' || tool === 'note') {
       event.preventDefault();
       // Con un texto abierto, el clic fuera solo lo confirma (como en Excalidraw)
@@ -226,7 +257,21 @@ export function Whiteboard({ send, subscribe, active, peerName = 'Participante' 
     const pt = pointOf(event);
     lastPointRef.current = pt;
     board.moveCursor(pt);
-    if (!pointerDownRef.current) return;
+    if (!pointerDownRef.current) {
+      // Con Seleccionar, el cursor indica qué se puede mover
+      if (tool === 'select') {
+        const id = board.elementAt(pt);
+        if (id !== hoverIdRef.current) {
+          hoverIdRef.current = id;
+          setHoverId(id);
+        }
+      }
+      return;
+    }
+    if (tool === 'select') {
+      board.drag(pt);
+      return;
+    }
     // Se aprovechan los eventos intermedios para trazos más suaves
     const events = event.nativeEvent.getCoalescedEvents?.() || [event.nativeEvent];
     events.forEach((e) => {
@@ -240,8 +285,18 @@ export function Whiteboard({ send, subscribe, active, peerName = 'Participante' 
   const onPointerUp = () => {
     if (!pointerDownRef.current) return;
     pointerDownRef.current = false;
-    if (tool === 'eraser') board.endErase();
+    if (tool === 'select') board.endDrag();
+    else if (tool === 'eraser') board.endErase();
     else if (tool !== 'laser') board.end();
+  };
+
+  // Doble clic sobre un texto o una nota (con Seleccionar): editar su contenido
+  const onDoubleClick = (event) => {
+    if (tool !== 'select') return;
+    const el = board.getElement(board.elementAt(pointOf(event)));
+    if (!el || (el.t !== 'text' && el.t !== 'note')) return;
+    setSelectedId(null);
+    setEditor({ tool: el.t, x: el.p[0], y: el.p[1], text: el.tx || '', editId: el.id, color: el.c, width: el.w });
   };
 
   /* ------------------------------- Atajos ------------------------------- */
@@ -264,6 +319,19 @@ export function Whiteboard({ send, subscribe, active, peerName = 'Participante' 
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      // Supr / Retroceso borra lo seleccionado; Esc suelta la selección
+      if (toolRef.current === 'select' && selectedIdRef.current) {
+        if (event.key === 'Delete' || event.key === 'Backspace') {
+          event.preventDefault();
+          boardRef.current.removeElements([selectedIdRef.current]);
+          setSelectedId(null);
+          return;
+        }
+        if (event.key === 'Escape') {
+          setSelectedId(null);
+          return;
+        }
+      }
       if (TOOL_BY_KEY[key]) setTool(TOOL_BY_KEY[key]);
       if (key === '?') setShowKeys((v) => !v);
     };
@@ -296,10 +364,26 @@ export function Whiteboard({ send, subscribe, active, peerName = 'Participante' 
     a.click();
   };
 
-  const showStyle = !['eraser', 'laser'].includes(tool);
+  const showStyle = !['select', 'eraser', 'laser'].includes(tool);
   const k = size.w / BOARD_W;
-  const cursor = tool === 'eraser' ? ERASER_CURSOR : tool === 'text' ? 'text' : tool === 'laser' ? 'none' : 'crosshair';
+  const cursor =
+    tool === 'select'
+      ? hoverId || pointerDownRef.current
+        ? 'move'
+        : 'default'
+      : tool === 'eraser'
+        ? ERASER_CURSOR
+        : tool === 'text'
+          ? 'text'
+          : tool === 'laser'
+            ? 'none'
+            : 'crosshair';
   const remote = board.remoteCursor;
+  // Si el otro participante borra lo seleccionado, el recuadro desaparece solo
+  const selectedEl = tool === 'select' && !editor ? board.getElement(selectedId) : null;
+  const selectedBox = selectedEl ? boundsOf(selectedEl) : null;
+  const editorColor = editor?.color ?? color;
+  const editorWidth = editor?.width ?? width;
 
   const CARD = 'rounded-lg bg-white border border-border shadow-[0_1px_4px_rgba(28,27,46,0.10)]';
 
@@ -319,11 +403,25 @@ export function Whiteboard({ send, subscribe, active, peerName = 'Participante' 
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
+            onDoubleClick={onDoubleClick}
             onPointerLeave={board.hideCursor}
             aria-label="Lienzo de la pizarra compartida"
             role="img"
           />
           <canvas ref={laserCanvasRef} className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true" />
+
+          {selectedBox && (
+            <div
+              className="absolute pointer-events-none rounded-sm border-[1.5px] border-dashed border-primary"
+              style={{
+                left: selectedBox.x * k - 6,
+                top: selectedBox.y * k - 6,
+                width: selectedBox.w * k + 12,
+                height: selectedBox.h * k + 12,
+              }}
+              aria-hidden="true"
+            />
+          )}
 
           {board.count === 0 && !editor && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center pointer-events-none select-none px-6">
@@ -356,8 +454,8 @@ export function Whiteboard({ send, subscribe, active, peerName = 'Participante' 
                       width: NOTE_W * k,
                       height: NOTE_H * k,
                       padding: 16 * k,
-                      fontSize: fontSize({ t: 'note', w: width }) * k,
-                      background: NOTE_FILL[color],
+                      fontSize: fontSize({ t: 'note', w: editorWidth }) * k,
+                      background: NOTE_FILL[editorColor],
                       color: '#2A2838',
                       borderRadius: 6 * k,
                       boxShadow: '0 4px 14px rgba(28,27,46,0.2)',
@@ -366,10 +464,10 @@ export function Whiteboard({ send, subscribe, active, peerName = 'Participante' 
                       left: editor.x * size.w,
                       top: editor.y * size.h,
                       minWidth: 160,
-                      width: Math.max(160, (editor.text.split('\n').reduce((m, l) => Math.max(m, l.length), 0) + 2) * fontSize({ t: 'text', w: width }) * k * 0.56),
-                      height: (editor.text.split('\n').length + 0.4) * fontSize({ t: 'text', w: width }) * k * 1.22,
-                      fontSize: fontSize({ t: 'text', w: width }) * k,
-                      color,
+                      width: Math.max(160, (editor.text.split('\n').reduce((m, l) => Math.max(m, l.length), 0) + 2) * fontSize({ t: 'text', w: editorWidth }) * k * 0.56),
+                      height: (editor.text.split('\n').length + 0.4) * fontSize({ t: 'text', w: editorWidth }) * k * 1.22,
+                      fontSize: fontSize({ t: 'text', w: editorWidth }) * k,
+                      color: editorColor,
                       background: 'transparent',
                       borderBottom: '1.5px dashed #9C98C4',
                     }
@@ -396,7 +494,7 @@ export function Whiteboard({ send, subscribe, active, peerName = 'Participante' 
       >
         {TOOLS.map(({ id, label, key, Icon }, i) => (
           <React.Fragment key={id}>
-            {(i === 2 || i === 6 || i === 8) && <span className="hidden md:block shrink-0 md:h-px md:w-6 md:mx-auto md:my-1 bg-border" aria-hidden="true" />}
+            {(i === 1 || i === 3 || i === 7 || i === 9) && <span className="hidden md:block shrink-0 md:h-px md:w-6 md:mx-auto md:my-1 bg-border" aria-hidden="true" />}
             <button
               type="button"
               onClick={() => setTool(id)}
@@ -479,6 +577,8 @@ export function Whiteboard({ send, subscribe, active, peerName = 'Participante' 
             <dt className="text-ink-muted">Deshacer</dt><dd><kbd className="rounded border border-border bg-[#F7F7FA] px-1.5 text-[12px] text-ink">Ctrl Z</kbd></dd>
             <dt className="text-ink-muted">Rehacer</dt><dd><kbd className="rounded border border-border bg-[#F7F7FA] px-1.5 text-[12px] text-ink">Ctrl ⇧ Z</kbd></dd>
             <dt className="text-ink-muted">Pegar imagen</dt><dd><kbd className="rounded border border-border bg-[#F7F7FA] px-1.5 text-[12px] text-ink">Ctrl V</kbd></dd>
+            <dt className="text-ink-muted">Editar texto o nota</dt><dd><kbd className="rounded border border-border bg-[#F7F7FA] px-1.5 text-[12px] text-ink">Doble clic</kbd></dd>
+            <dt className="text-ink-muted">Borrar lo seleccionado</dt><dd><kbd className="rounded border border-border bg-[#F7F7FA] px-1.5 text-[12px] text-ink">Supr</kbd></dd>
             <dt className="text-ink-muted">Forma perfecta</dt><dd><kbd className="rounded border border-border bg-[#F7F7FA] px-1.5 text-[12px] text-ink">⇧ al arrastrar</kbd></dd>
           </dl>
         </div>

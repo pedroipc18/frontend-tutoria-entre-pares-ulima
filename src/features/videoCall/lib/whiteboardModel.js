@@ -227,6 +227,66 @@ export function exportPng(elements, images, scale = 1.5) {
   return canvas.toDataURL('image/png');
 }
 
+/* ------------------------- Medidas y desplazamiento ------------------------ */
+
+let measureCtx = null;
+
+/** Ancho real de una línea de texto, en unidades del tablero (con respaldo aproximado). */
+function textLineWidth(text, size) {
+  if (typeof document !== 'undefined' && !measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+  if (!measureCtx) return text.length * size * 0.55;
+  measureCtx.font = `600 ${size}px ${FONT_FAMILY}`;
+  return measureCtx.measureText(text).width;
+}
+
+/** Rectángulo que ocupa un elemento, en unidades del tablero: { x, y, w, h }. */
+export function boundsOf(el) {
+  const xs = [];
+  const ys = [];
+  for (let i = 0; i < el.p.length; i += 2) {
+    xs.push(el.p[i] * BOARD_W);
+    ys.push(el.p[i + 1] * BOARD_H);
+  }
+  if (el.t === 'text') {
+    const size = fontSize(el);
+    const lines = String(el.tx || '').split('\n');
+    const w = Math.max(size * 0.6, ...lines.map((line) => textLineWidth(line, size)));
+    return { x: xs[0], y: ys[0], w, h: lines.length * size * 1.22 };
+  }
+  if (el.t === 'note') return { x: xs[0], y: ys[0], w: NOTE_W, h: NOTE_H };
+  const pad = strokeWidth(el) / 2;
+  const x = Math.min(...xs) - pad;
+  const y = Math.min(...ys) - pad;
+  return { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y };
+}
+
+const round4 = (n) => Math.round(n * 10000) / 10000;
+
+/**
+ * Desplaza un elemento (dx, dy en coordenadas normalizadas 0–1) sin que salga de la hoja:
+ * el movimiento se recorta en el borde, como al dibujar.
+ */
+export function translateElement(el, dx, dy) {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < el.p.length; i += 2) {
+    minX = Math.min(minX, el.p[i]);
+    maxX = Math.max(maxX, el.p[i]);
+    minY = Math.min(minY, el.p[i + 1]);
+    maxY = Math.max(maxY, el.p[i + 1]);
+  }
+  if (el.t === 'note') {
+    // La nota ocupa un tamaño fijo a partir de su esquina superior izquierda
+    maxX = minX + NOTE_W / BOARD_W;
+    maxY = minY + NOTE_H / BOARD_H;
+  }
+  const cdx = Math.min(Math.max(dx, -minX), 1 - maxX);
+  const cdy = Math.min(Math.max(dy, -minY), 1 - maxY);
+  return { ...el, p: el.p.map((v, i) => round4(v + (i % 2 === 0 ? cdx : cdy))) };
+}
+
 /* --------------------------- Detección de impacto -------------------------- */
 
 function distToSegment(px, py, ax, ay, bx, by) {
@@ -259,10 +319,7 @@ export function hitTest(el, X, Y, tolerance = 10) {
       return X >= Math.min(a[0], b[0]) - tol && X <= Math.max(a[0], b[0]) + tol && Y >= Math.min(a[1], b[1]) - tol && Y <= Math.max(a[1], b[1]) + tol;
     }
     case 'text': {
-      const size = fontSize(el);
-      const lines = String(el.tx || '').split('\n');
-      const w = Math.max(...lines.map((l) => l.length)) * size * 0.55;
-      const h = lines.length * size * 1.22;
+      const { w, h } = boundsOf(el);
       return X >= P[0][0] - tol && X <= P[0][0] + w + tol && Y >= P[0][1] - tol && Y <= P[0][1] + h + tol;
     }
     case 'note':
